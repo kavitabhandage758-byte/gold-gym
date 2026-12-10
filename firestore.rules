@@ -1,0 +1,61 @@
+rules_version = '2';
+service cloud.firestore {
+  match /databases/{database}/documents {
+    match /{document=**} {
+      allow read, write: if false;
+    }
+
+    function isAdmin() {
+      return request.auth != null &&
+        request.auth.token.email_verified == true &&
+        request.auth.token.email == 'kavitabhandage758@gmail.com';
+    }
+
+    match /reviews/{reviewId} {
+      function isValidReview(data) {
+        return data.keys().hasAll(['customerName', 'rating', 'comment', 'status', 'createdAt']) &&
+          data.keys().hasOnly(['customerName', 'rating', 'comment', 'status', 'createdAt', 'updatedAt', 'moderatedBy']) &&
+          data.customerName is string && data.customerName.size() >= 2 && data.customerName.size() <= 60 &&
+          data.rating is int && data.rating >= 1 && data.rating <= 5 &&
+          data.comment is string && data.comment.size() >= 10 && data.comment.size() <= 800 &&
+          data.status in ['pending', 'approved', 'rejected'] &&
+          data.createdAt is timestamp;
+      }
+
+      allow get: if reviewId.size() <= 128 && (isAdmin() || resource.data.status == 'approved');
+      allow list: if isAdmin() || resource.data.status == 'approved';
+
+      allow create: if reviewId.size() <= 128 &&
+        isValidReview(request.resource.data) &&
+        request.resource.data.status == 'pending' &&
+        request.resource.data.createdAt == request.time &&
+        !request.resource.data.keys().hasAny(['updatedAt', 'moderatedBy']);
+
+      allow update: if reviewId.size() <= 128 &&
+        isAdmin() &&
+        isValidReview(request.resource.data) &&
+        request.resource.data.diff(resource.data).affectedKeys().hasOnly(['status', 'updatedAt', 'moderatedBy']) &&
+        request.resource.data.customerName == resource.data.customerName &&
+        request.resource.data.rating == resource.data.rating &&
+        request.resource.data.comment == resource.data.comment &&
+        request.resource.data.createdAt == resource.data.createdAt &&
+        request.resource.data.updatedAt == request.time &&
+        request.resource.data.moderatedBy == request.auth.uid;
+
+      allow delete: if reviewId.size() <= 128 && isAdmin();
+    }
+
+    match /settings/{settingId} {
+      allow get: if settingId.size() <= 128;
+      allow list: if false;
+      allow create, update: if settingId.size() <= 128 &&
+        isAdmin() &&
+        request.resource.data.keys().hasAll(['googlePlaceId', 'updatedAt']) &&
+        request.resource.data.keys().hasOnly(['googlePlaceId', 'updatedAt']) &&
+        request.resource.data.googlePlaceId is string &&
+        request.resource.data.googlePlaceId.size() <= 128 &&
+        request.resource.data.updatedAt == request.time;
+      allow delete: if false;
+    }
+  }
+}

@@ -1,0 +1,6 @@
+{
+  "name": "Gold Gym – Gadag, Karnataka",
+  "description": "Official fitness center website for Gold Gym in Betageri, Vidya Nagar, Gadag, Karnataka. Strength training, personal coaching, interactive BMI calculator, verified customer reviews, and direct membership enquiries.",
+  "requestFramePermissions": [],
+  "majorCapabilities": ["MAJOR_CAPABILITY_SERVER_SIDE_GEMINI_API"]
+}
